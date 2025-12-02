@@ -20,7 +20,7 @@ export class StickerService {
    * Extract sticker pack name from URL
    */
   extractPackName(url: string): string | null {
-    const regex = /(?:https?:\/\/)?((?:t|telegram)\.me\/addstickers\/)([\\w\\d_]+)/i;
+    const regex = /(?:https?:\/\/)?((?:t|telegram)\.me\/addstickers\/)([a-zA-Z0-9_]+)/i;
     const match = url.match(regex);
     return match ? match[2] : null;
   }
@@ -109,7 +109,7 @@ export class StickerService {
    * Validate sticker pack URL
    */
   isValidStickerPackUrl(url: string): boolean {
-    const regex = /^(?:https?:\/\/)?((?:t|telegram)\.me\/addstickers\/[\\w\\d_]+)$/i;
+    const regex = /^(?:https?:\/\/)?((?:t|telegram)\.me\/addstickers\/[a-zA-Z0-9_]+)$/i;
     return regex.test(url);
   }
 }

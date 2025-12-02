@@ -14,6 +14,10 @@ export class BotService {
     private readonly downloadService: DownloadService,
   ) {}
 
+  private escapeMarkdown(text: string): string {
+    return text.replace(/[_*[\]()~`>#+=|{}.!-]/g, '\\$&');
+  }
+
   @Start()
   async start(@Ctx() ctx: Context) {
     const welcomeMessage = `
@@ -76,11 +80,22 @@ export class BotService {
       const stickerPackUrl = matches[0];
       await this.processStickerPack(ctx, stickerPackUrl);
     } else {
-      await ctx.reply(
-        '❌ Пожалуйста, отправьте корректную ссылку на стикерпак.\n\n' +
-        'Пример: https://t.me/addstickers/название_пака',
-        { parse_mode: 'Markdown' }
-      );
+      // Check if it's a general Telegram link but not a sticker pack
+      const generalTelegramRegex = /(?:https?:\/\/)?((?:t|telegram)\.me\/[\w\d_]+)/gi;
+      const generalMatches = text.match(generalTelegramRegex);
+      
+      if (generalMatches && generalMatches.length > 0) {
+        await ctx.reply(
+          '❌ Это ссылка на канал или чат, а не на стикерпак.\n\n' +
+          'Для скачивания стикеров нужна ссылка вида:\n' +
+          'https://t.me/addstickers/название_пака'
+        );
+      } else {
+        await ctx.reply(
+          '❌ Пожалуйста, отправьте корректную ссылку на стикерпак.\n\n' +
+          'Пример: https://t.me/addstickers/название_пака'
+        );
+      }
     }
   }
 
@@ -122,10 +137,9 @@ export class BotService {
       }
 
       await ctx.reply(
-        `📦 *Найден стикерпак:* ${stickerPack.title}\n` +
-        `🎨 *Стикеров:* ${stickerPack.stickers.length}\n` +
-        `⏳ Начинаю скачивание...`,
-        { parse_mode: 'Markdown' }
+        `📦 Найден стикерпак: ${stickerPack.title}\n` +
+        `🎨 Стикеров: ${stickerPack.stickers.length}\n` +
+        `⏳ Начинаю скачивание...`
       );
 
       // Download stickers
@@ -141,8 +155,7 @@ export class BotService {
       await ctx.replyWithDocument(
         { source: archivePath, filename: `${packName}.zip` },
         {
-          caption: `✅ *Стикерпак готов!*\n\n📦 ${stickerPack.title}\n🎨 ${stickerPack.stickers.length} стикеров`,
-          parse_mode: 'Markdown'
+          caption: `✅ Стикерпак готов!\n\n📦 ${stickerPack.title}\n🎨 ${stickerPack.stickers.length} стикеров`
         }
       );
 
@@ -153,8 +166,7 @@ export class BotService {
     } catch (error) {
       this.logger.error(`Error processing sticker pack: ${error.message}`);
       await ctx.reply(
-        `❌ *Ошибка при обработке стикерпака*\n\n${error.message}`,
-        { parse_mode: 'Markdown' }
+        `❌ Ошибка при обработке стикерпака\n\n${error.message}`
       );
     }
   }
